@@ -1,6 +1,6 @@
 # Deployment & Git workflow
 
-How the Selegrid website goes from `main` to production, and how to set the server up. A VPS with CloudPanel and pm2, and releases started by a tag. The site has no database, sign-in, backups or server secrets.
+How the Selegrid website goes from `main` to production, and how to set the server up. A VPS with CloudPanel and pm2, and releases started by a tag. The site has no database, sign-in or server secrets, so nothing is backed up yet; the folders for it are set up in advance ([4.5](#45-site-and-data-folders)).
 
 The owner does every server and GitHub-settings step. Agent sessions never connect to the VPS; they change the code, the scripts and this guide, and release (push a tag) through the `release` skill when asked.
 
@@ -44,6 +44,9 @@ HTTPS -> CloudPanel nginx -> 127.0.0.1:7812 -> pm2 "selegrid-website" -> ~/htdoc
   repo.git/                          bare repository; each deploy fetches the tag into it
   releases/<UTC time>-<commit>/      code, node_modules, dist, REVISION
   current -> releases/...            what pm2 runs
+
+~/selegrid-website-data/             mode 700, outside the site folder; empty for now
+  backups/
 ```
 
 There is no `.env` on the server. The only setting, `VITE_SITE_URL`, is baked in when building, and the release script sets it to `https://<domain>`. The server makes one outgoing request: GitHub's public API, for Selegrid's latest release (cached 15 minutes, with a built-in fallback).
@@ -181,9 +184,19 @@ systemctl is-enabled pm2-$(whoami)   # enabled
 pm2 install pm2-logrotate && pm2 set pm2-logrotate:max_size 10M && pm2 set pm2-logrotate:retain 14
 ```
 
-### 4.5 Site folder
+### 4.5 Site and data folders
 
 CloudPanel created `~/htdocs/<domain>`; the first deploy adds `repo.git`, `releases/` and `current`. Never clone or `git init` inside it.
+
+Create the data folder **outside** the site folder, as the site user:
+
+```bash
+mkdir -p ~/selegrid-website-data/backups
+chmod 700 ~/selegrid-website-data ~/selegrid-website-data/backups
+ls -ld ~/selegrid-website-data ~/selegrid-website-data/backups     # drwx------ twice
+```
+
+Both stay empty for now: the site stores no data, and neither the app nor the deploy uses them. They are ready for the day it does. Backup commands, cron jobs and an off-site copy come with that change.
 
 ### 4.6 GitHub variable and secrets
 
@@ -233,7 +246,7 @@ git push origin vX.Y.Z -> .github/workflows/deploy.yml
 - **`SELEGRID_WEBSITE_APP_DIR` must be set** on `startOrRestart`, or pm2 can keep an old release folder.
 - **Changing the Node version**: update `NODE_VERSION` in `deploy.yml` and `node-version` in `ci.yml`. Before the tag, as the site user: `nvm install <version> && nvm alias default <version> && npm install -g pm2`. After the deploy: `pm2 update`, redo [4.4](#44-start-pm2-on-boot), then `pnpm pm2:fresh`.
 - **A failed certificate check on the first deploy**: issue the certificate, then **Re-run failed jobs**. Don't push a new tag for it.
-- **Deleting the CloudPanel site deletes the site user's home.** Nothing is lost for good: the site is rebuilt from Git.
+- **Deleting the CloudPanel site deletes the site user's home**, including `~/selegrid-website-data` and its backups. While that folder is empty, nothing is lost for good: the site is rebuilt from Git. Once it holds data, copy a backup off the server first.
 - **Port 7812 on the PC too** (`strictPort`): free it rather than changing it.
 
 ## 6. Checks on the real domain
