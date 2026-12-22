@@ -1,6 +1,6 @@
 # Selegrid website
 
-The website of [Selegrid](https://github.com/ultrafastwork/selegrid), a fast, native spreadsheet for Windows 11.
+The website of [Selegrid](https://github.com/ultrafastwork/selegrid), a fast, native spreadsheet for Windows 11. Live at **https://selegrid.ultrafast.work**.
 
 Server-rendered with SolidJS 2 (start mode of `@solidjs/vite-plugin`, not SolidStart) and Tailwind CSS v4. There is no sign-in and no database.
 
