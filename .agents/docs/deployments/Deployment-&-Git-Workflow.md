@@ -4,13 +4,11 @@ How the Selegrid website goes from `main` to production, and how to set the serv
 
 The owner does every server and GitHub-settings step. Agent sessions never connect to the VPS; they change the code, the scripts and this guide, and release (push a tag) through the `release` skill when asked.
 
-Placeholders used here (the domain is **not decided yet**):
-
-| Placeholder | Meaning |
+| Fact | Value |
 | --- | --- |
-| `<domain>` | The public address. One place to set it: the GitHub repository variable `SITE_DOMAIN` ([4.6](#46-github-variable-and-secrets)) |
-| `<owner>/<repo>` | `ultrafastwork/selegrid-website` |
-| `<site-user>`, `<vps>` | The CloudPanel site user and the server |
+| Live site | https://selegrid.ultrafast.work. The deploy takes the domain from the GitHub repository variable `SITE_DOMAIN` ([4.6](#46-github-variable-and-secrets)) |
+| Repository | https://github.com/ultrafastwork/selegrid-website (public) |
+| `<site-user>`, `<vps>` | Placeholders: the CloudPanel site user and the server's address. Kept out of this public repository |
 
 None of this has run yet: the first deploy is its first real test. CI has no deploy rehearsal.
 
@@ -36,11 +34,11 @@ None of this has run yet: the first deploy is its first real test. CI has no dep
 | Environments | Production only |
 
 ```
-HTTPS -> CloudPanel nginx -> 127.0.0.1:7812 -> pm2 "selegrid-website" -> ~/htdocs/<domain>/current/server.js
+HTTPS -> CloudPanel nginx -> 127.0.0.1:7812 -> pm2 "selegrid-website" -> ~/htdocs/selegrid.ultrafast.work/current/server.js
 ```
 
 ```
-~/htdocs/<domain>/
+~/htdocs/selegrid.ultrafast.work/
   .env                               server settings, mode 600; linked into every release
   repo.git/                          bare repository; each deploy fetches the tag into it
   releases/<UTC time>-<commit>/      code, node_modules, dist, REVISION
@@ -50,7 +48,7 @@ HTTPS -> CloudPanel nginx -> 127.0.0.1:7812 -> pm2 "selegrid-website" -> ~/htdoc
   backups/
 ```
 
-The server's `.env` ([4.5](#45-site-and-data-folders)) only names the data and backup folders, which nothing reads yet. `VITE_SITE_URL` is not in it: it is baked in when building, and the release script sets it to `https://<domain>`. The server makes one outgoing request: GitHub's public API, for Selegrid's latest release (cached 15 minutes, with a built-in fallback).
+The server's `.env` ([4.5](#45-site-and-data-folders)) only names the data and backup folders, which nothing reads yet. `VITE_SITE_URL` is not in it: it is baked in when building, and the release script sets it to `https://selegrid.ultrafast.work`. The server makes one outgoing request: GitHub's public API, for Selegrid's latest release (cached 15 minutes, with a built-in fallback).
 
 ## 2. Release a new version
 
@@ -77,7 +75,7 @@ A new release of **Selegrid itself** needs no website release: the version, size
 **Fast:** switch to the previous release, which is still on disk. As the site user:
 
 ```bash
-site=~/htdocs/<domain>
+site=~/htdocs/selegrid.ultrafast.work
 cd "$site"
 ls -1 releases           # newest last
 readlink current         # the bad one
@@ -92,10 +90,9 @@ curl -fsS http://127.0.0.1:7812/api/health
 
 ### 4.1 CloudPanel site, DNS, certificate
 
-1. **Sites → Add Site → Create a Node.js Site**: `<domain>`, newest Node.js offered (not used: pm2 runs the nvm version), **App Port `7812`**. Note the site user.
-2. **DNS**: an `A` record `<domain>` → the VPS. Check: `Resolve-DnsName <domain>`.
+1. **Sites → Add Site → Create a Node.js Site**: `selegrid.ultrafast.work`, newest Node.js offered (not used: pm2 runs the nvm version), **App Port `7812`**. Note the site user.
+2. **DNS**: `selegrid.ultrafast.work` must lead to the VPS (it is a `CNAME` to `ultrafast.work`). Check: `Resolve-DnsName selegrid.ultrafast.work`.
 3. **SSL/TLS → Actions → New Let's Encrypt Certificate**, once DNS resolves.
-4. If `www.<domain>` should work too, redirect it to `<domain>` in CloudPanel: search engines should see one address.
 
 Check that the port is free, as the site user:
 
@@ -106,7 +103,7 @@ ss -ltn | grep -c ':7812 '     # 0
 Check the certificate from the PC:
 
 ```powershell
-curl.exe -sS -o NUL -w "%{http_code}`n" https://<domain>/
+curl.exe -sS -o NUL -w "%{http_code}`n" https://selegrid.ultrafast.work/
 ```
 
 `502` before the first deploy is fine. A certificate error means the placeholder is still there.
@@ -126,7 +123,7 @@ Get-Content $HOME\.ssh\selegrid-website-deploy-key.pub | ssh <site-user>@<vps> "
 ssh -i $HOME\.ssh\selegrid-website-deploy-key <site-user>@<vps>
 
 # 4. Store the private half as a secret
-Get-Content $HOME\.ssh\selegrid-website-deploy-key -Raw | gh secret set SSH_KEY --repo <owner>/<repo>
+Get-Content $HOME\.ssh\selegrid-website-deploy-key -Raw | gh secret set SSH_KEY --repo ultrafastwork/selegrid-website
 
 # 5. Delete both files
 Remove-Item $HOME\.ssh\selegrid-website-deploy-key, $HOME\.ssh\selegrid-website-deploy-key.pub
@@ -167,7 +164,7 @@ git config --global user.email "<id>+<username>@users.noreply.github.com"
 **Pull by hand (optional).** Clone outside the site folder. The repository is public, so reading it needs no SSH key or token; push from the PC:
 
 ```bash
-git clone https://github.com/<owner>/<repo>.git ~/selegrid-website-src
+git clone https://github.com/ultrafastwork/selegrid-website.git ~/selegrid-website-src
 git -C ~/selegrid-website-src pull     # later, to update it
 ```
 
@@ -187,7 +184,7 @@ pm2 install pm2-logrotate && pm2 set pm2-logrotate:max_size 10M && pm2 set pm2-l
 
 ### 4.5 Site and data folders
 
-CloudPanel created `~/htdocs/<domain>`; the first deploy adds `repo.git`, `releases/` and `current`. Never clone or `git init` inside it.
+CloudPanel created `~/htdocs/selegrid.ultrafast.work`; the first deploy adds `repo.git`, `releases/` and `current`. Never clone or `git init` inside it.
 
 Create the data folder **outside** the site folder, as the site user:
 
@@ -202,7 +199,7 @@ Both stay empty for now: the site stores no data, and neither the app nor the de
 Then create the production `.env` in the site folder. The shell fills in `$HOME`, so the paths in the file are absolute:
 
 ```bash
-cd ~/htdocs/<domain>
+cd ~/htdocs/selegrid.ultrafast.work
 cat > .env <<EOF
 DATA_DIR=$HOME/selegrid-website-data
 BACKUP_DIR=$HOME/selegrid-website-data/backups
@@ -216,10 +213,10 @@ Leave out `VITE_SITE_URL` (the deploy sets it from `SITE_DOMAIN`), `PORT`, `HOST
 ### 4.6 GitHub variable and secrets
 
 ```powershell
-gh variable set SITE_DOMAIN --repo <owner>/<repo> --body "<domain>"   # no https://, no slash
-gh secret set SSH_HOST --repo <owner>/<repo>                          # prompts for the value
-gh secret set SSH_USERNAME --repo <owner>/<repo>                      # the site user
-gh secret list --repo <owner>/<repo>                                  # SSH_HOST, SSH_KEY, SSH_USERNAME
+gh variable set SITE_DOMAIN --repo ultrafastwork/selegrid-website --body "selegrid.ultrafast.work"   # no https://, no slash
+gh secret set SSH_HOST --repo ultrafastwork/selegrid-website                          # prompts for the value
+gh secret set SSH_USERNAME --repo ultrafastwork/selegrid-website                      # the site user
+gh secret list --repo ultrafastwork/selegrid-website                                  # SSH_HOST, SSH_KEY, SSH_USERNAME
 ```
 
 ### 4.7 First deploy
@@ -233,7 +230,7 @@ pm2 describe selegrid-website | grep 'script path'     # .../current/server.js
 curl -fsS http://127.0.0.1:7812/api/health             # {"data":{"status":"ok"}}
 ```
 
-Another script path? `cd ~/htdocs/<domain>/current && pnpm pm2:fresh`.
+Another script path? `cd ~/htdocs/selegrid.ultrafast.work/current && pnpm pm2:fresh`.
 
 ## 5. Reference
 
@@ -269,19 +266,19 @@ git push origin vX.Y.Z -> .github/workflows/deploy.yml
 Read-only, from the PC:
 
 ```powershell
-curl.exe -fsS https://<domain>/api/health
-curl.exe -sI http://<domain>/ | Select-String '^(HTTP|Location)'          # 301 to https://
-curl.exe -s https://<domain>/ | Select-String -Pattern '<link[^>]*canonical[^>]*>' | ForEach-Object { $_.Matches.Value }
-curl.exe -s https://<domain>/robots.txt
-curl.exe -s https://<domain>/sitemap.xml
-curl.exe -s -o NUL -w "%{http_code}`n" https://<domain>/no-such-page      # 404
+curl.exe -fsS https://selegrid.ultrafast.work/api/health
+curl.exe -sI http://selegrid.ultrafast.work/ | Select-String '^(HTTP|Location)'          # 301 to https://
+curl.exe -s https://selegrid.ultrafast.work/ | Select-String -Pattern '<link[^>]*canonical[^>]*>' | ForEach-Object { $_.Matches.Value }
+curl.exe -s https://selegrid.ultrafast.work/robots.txt
+curl.exe -s https://selegrid.ultrafast.work/sitemap.xml
+curl.exe -s -o NUL -w "%{http_code}`n" https://selegrid.ultrafast.work/no-such-page      # 404
 ```
 
 Yours:
 
 - [ ] Open the site on a phone, in light and dark.
 - [ ] The download button gives the current installer.
-- [ ] Add the domain to Google Search Console and Bing Webmaster Tools, and submit `https://<domain>/sitemap.xml`.
+- [ ] Add the domain to Google Search Console and Bing Webmaster Tools, and submit `https://selegrid.ultrafast.work/sitemap.xml`.
 - [ ] pm2 brings the site back after a reboot (this restarts every site on the VPS).
 
 ## 7. Safety checklist

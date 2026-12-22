@@ -6,7 +6,7 @@ Follow these steps to set up secure SSH key-based login from Windows to the Ubun
 >
 > For the **GitHub Actions SSH key** (`selegrid-website-deploy-key`), see the [deployment doc](Deployment-&-Git-Workflow.md), 4.2; the steps for putting its public key on the VPS are the same as section 2️⃣ below.
 >
-> Selegrid website runs under the CloudPanel site `<domain>`, with **its own site user**. That site user is the account to put the GitHub Actions key on, and the one you log in as for the setup steps. Your personal key may already be installed for other users on this VPS; install it for this site user too.
+> Selegrid website runs under the CloudPanel site `selegrid.ultrafast.work`, with **its own site user**. That site user is the account to put the GitHub Actions key on, and the one you log in as for the setup steps. Your personal key may already be installed for other users on this VPS; install it for this site user too.
 
 ## 1️⃣ Verify or Generate an SSH Key
 

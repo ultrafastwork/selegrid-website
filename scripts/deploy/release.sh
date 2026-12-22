@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Builds and starts one release on the server.
 #
-#   SITE_DOMAIN=<domain> release.sh <git ref>
+#   SITE_DOMAIN=selegrid.ultrafast.work release.sh <git ref>
 #
 # Run by .github/workflows/deploy.yml after it fetched <ref> into
 # <site folder>/repo.git. Guide:
 # .agents/docs/deployments/Deployment-&-Git-Workflow.md.
 #
-# Layout (the CloudPanel site folder, ~/htdocs/<domain>):
+# Layout (the CloudPanel site folder, ~/htdocs/selegrid.ultrafast.work):
 #   .env                         server settings, linked into every release
 #   repo.git/                    bare repository; the deploy fetches into it
 #   releases/<time>-<commit>/    one folder per release: code, node_modules, dist
