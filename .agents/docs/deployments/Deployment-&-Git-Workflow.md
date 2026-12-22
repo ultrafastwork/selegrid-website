@@ -10,7 +10,7 @@ The owner does every server and GitHub-settings step. Agent sessions never conne
 | Repository | https://github.com/ultrafastwork/selegrid-website (public) |
 | `<site-user>`, `<vps>` | Placeholders: the CloudPanel site user and the server's address. Kept out of this public repository |
 
-None of this has run yet: the first deploy is its first real test. CI has no deploy rehearsal.
+The first deploy, `v0.1.0`, ran on 2026-12-22. Rolling back has not been tried yet, and CI has no deploy rehearsal.
 
 1. [At a glance](#1-at-a-glance)
 2. [Release a new version](#2-release-a-new-version)
