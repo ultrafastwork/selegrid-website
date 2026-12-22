@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds and starts one release on the server.
 #
-#   SITE_DOMAIN=selegrid.ultrafast.work release.sh <git ref>
+#   release.sh <git ref>
 #
 # Run by .github/workflows/deploy.yml after it fetched <ref> into
 # <site folder>/repo.git. Guide:
@@ -20,7 +20,7 @@
 set -euo pipefail
 
 ref="${1:?usage: release.sh <git ref>}"
-domain="${SITE_DOMAIN:?SITE_DOMAIN is not set}"
+domain="selegrid.ultrafast.work"
 home="${SELEGRID_WEBSITE_HOME:-$HOME/htdocs/$domain}"
 repo="$home/repo.git"
 releases="$home/releases"

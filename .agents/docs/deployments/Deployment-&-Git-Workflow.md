@@ -6,7 +6,7 @@ The owner does every server and GitHub-settings step. Agent sessions never conne
 
 | Fact | Value |
 | --- | --- |
-| Live site | https://selegrid.ultrafast.work. The deploy takes the domain from the GitHub repository variable `SITE_DOMAIN` ([4.6](#46-github-variable-and-secrets)) |
+| Live site | https://selegrid.ultrafast.work. Written in `deploy.yml` and `release.sh` |
 | Repository | https://github.com/ultrafastwork/selegrid-website (public) |
 | `<site-user>`, `<vps>` | Placeholders: the CloudPanel site user and the server's address. Kept out of this public repository |
 
@@ -208,12 +208,11 @@ chmod 600 .env
 cat .env     # /home/<site-user>/selegrid-website-data, twice
 ```
 
-Leave out `VITE_SITE_URL` (the deploy sets it from `SITE_DOMAIN`), `PORT`, `HOST` and `NODE_ENV` (`ecosystem.config.cjs` sets them). The deploy links this file into each release, so a new or changed `.env` counts from the next deploy; after changing an already linked one, `pnpm pm2:fresh` in `current` is enough. Locally, `.env` uses `./.data` and `./.data/backups`; see `.env.example`.
+Leave out `VITE_SITE_URL` (`release.sh` sets it), `PORT`, `HOST` and `NODE_ENV` (`ecosystem.config.cjs` sets them). The deploy links this file into each release, so a new or changed `.env` counts from the next deploy; after changing an already linked one, `pnpm pm2:fresh` in `current` is enough. Locally, `.env` uses `./.data` and `./.data/backups`; see `.env.example`.
 
-### 4.6 GitHub variable and secrets
+### 4.6 GitHub secrets
 
 ```powershell
-gh variable set SITE_DOMAIN --repo ultrafastwork/selegrid-website --body "selegrid.ultrafast.work"   # no https://, no slash
 gh secret set SSH_HOST --repo ultrafastwork/selegrid-website                          # prompts for the value
 gh secret set SSH_USERNAME --repo ultrafastwork/selegrid-website                      # the site user
 gh secret list --repo ultrafastwork/selegrid-website                                  # SSH_HOST, SSH_KEY, SSH_USERNAME
@@ -238,7 +237,7 @@ Another script path? `cd ~/htdocs/selegrid.ultrafast.work/current && pnpm pm2:fr
 
 ```
 git push origin vX.Y.Z -> .github/workflows/deploy.yml
-  verify-main   SITE_DOMAIN set? tagged commit on origin/main?      no -> stop
+  verify-main   tagged commit on origin/main?                       no -> stop
   checks        ci.yml on the tag                                   fail -> stop
   deploy        certificate trusted?                                no -> stop, server untouched
                 fetch the tag into repo.git
@@ -253,7 +252,7 @@ git push origin vX.Y.Z -> .github/workflows/deploy.yml
 
 ### Gotchas
 
-- **Changing the domain** needs a new release: set `SITE_DOMAIN` and create the CloudPanel site first. The release folder follows the name.
+- **Changing the domain** needs a new release: create the CloudPanel site first, then change it in `deploy.yml` and `release.sh`. The release folder follows the name.
 - **pm2 runs `current/server.js`, not `dist/server/node.js`.** The generated file only listens when it is `process.argv[1]`; under pm2 it shows "online" without listening.
 - **`SELEGRID_WEBSITE_APP_DIR` must be set** on `startOrRestart`, or pm2 can keep an old release folder.
 - **Changing the Node version**: update `NODE_VERSION` in `deploy.yml` and `node-version` in `ci.yml`. Before the tag, as the site user: `nvm install <version> && nvm alias default <version> && npm install -g pm2`. After the deploy: `pm2 update`, redo [4.4](#44-start-pm2-on-boot), then `pnpm pm2:fresh`.

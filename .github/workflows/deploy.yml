@@ -1,7 +1,7 @@
 # Deploy a release: push a tag vX.Y.Z that is on main.
 # Guide: .agents/docs/deployments/Deployment-&-Git-Workflow.md. Needs the
-# repository variable SITE_DOMAIN, the secrets SSH_HOST, SSH_USERNAME and
-# SSH_KEY, and the one-time server setup in the guide.
+# secrets SSH_HOST, SSH_USERNAME and SSH_KEY, and the one-time server setup
+# in the guide.
 name: Deploy
 
 on:
@@ -17,21 +17,13 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SITE_DOMAIN: ${{ vars.SITE_DOMAIN }}
-  PUBLIC_URL: https://${{ vars.SITE_DOMAIN }}
+  PUBLIC_URL: https://selegrid.ultrafast.work
 
 jobs:
   verify-main:
     name: Verify tag is on main
     runs-on: ubuntu-latest
     steps:
-      - name: SITE_DOMAIN is set
-        run: |
-          if [ -z "$SITE_DOMAIN" ]; then
-            echo "ERROR: set the repository variable SITE_DOMAIN (guide 4.6)."
-            exit 1
-          fi
-
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -84,7 +76,7 @@ jobs:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USERNAME }}
           key: ${{ secrets.SSH_KEY }}
-          envs: GH_TOKEN,DEPLOY_REF,DEPLOY_REPOSITORY,SITE_DOMAIN
+          envs: GH_TOKEN,DEPLOY_REF,DEPLOY_REPOSITORY
           # No script_stop: it rewrites the script line by line. The first
           # line stops on any error instead (the site user's shell is bash).
           script: |
@@ -96,8 +88,7 @@ jobs:
             export PNPM_HOME="$HOME/.local/share/pnpm"
             export PATH="$PNPM_HOME:$PATH"
 
-            export SITE_DOMAIN
-            home="$HOME/htdocs/$SITE_DOMAIN"
+            home="$HOME/htdocs/selegrid.ultrafast.work"
             [ -d "$home" ] || { echo "Missing $home: create the CloudPanel site first (guide 4.1)."; exit 1; }
             [ -d "$home/repo.git" ] || git init --quiet --bare "$home/repo.git"
             # The token comes from the environment through a one-off
@@ -125,10 +116,10 @@ jobs:
 
       - name: HTTP redirects to HTTPS; the app port is closed
         run: |
-          location=$(curl -s -o /dev/null -w '%{redirect_url}' "http://$SITE_DOMAIN/api/health")
+          location=$(curl -s -o /dev/null -w '%{redirect_url}' "http://selegrid.ultrafast.work/api/health")
           echo "http:// redirects to: $location"
           case "$location" in https://*) ;; *) echo "ERROR: no HTTPS redirect"; exit 1 ;; esac
-          if curl -s -m 5 -o /dev/null "http://$SITE_DOMAIN:7812/api/health"; then
+          if curl -s -m 5 -o /dev/null "http://selegrid.ultrafast.work:7812/api/health"; then
             echo "ERROR: port 7812 is reachable from outside."
             exit 1
           fi
