@@ -1,0 +1,113 @@
+@import "tailwindcss";
+@import "@fontsource-variable/schibsted-grotesk/index.css";
+
+/*
+ * Light and dark live here and nowhere else. Each token is
+ * light-dark(<light>, <dark>), and `color-scheme: light dark` lets the
+ * visitor's system choose. Components use the names (bg-page, text-muted…),
+ * never a `dark:` class or a raw color; src/theme.test.ts checks that.
+ *
+ * The values are the app's own palette (selegrid:
+ * crates/sg-app/src/colors.rs), so the site and the product look like one
+ * thing.
+ */
+:root {
+	color-scheme: light dark;
+
+	/* Page */
+	--page: light-dark(#fdfdfd, #131413);
+	--panel: light-dark(#ffffff, #1e201f);
+	--ink: light-dark(#030303, #edefee);
+	--muted: light-dark(#464646, #bcbdbc);
+	--line: light-dark(#d9d9d9, #303231);
+	--sheet-line: light-dark(#e9eeeb, #1e201f);
+	--logo: #3bcb8a;
+
+	/* Green: buttons and links */
+	--brand: light-dark(#0e7e4e, #3ecf8e);
+	--on-brand: light-dark(#fbfdfc, #131413);
+	--brand-soft: light-dark(#d3f8e2, #003a21);
+	--on-brand-soft: light-dark(#095737, #85e0b6);
+	--brand-soft-line: light-dark(#a9d9c0, #006239);
+
+	/* The dark strip and the footer: a step off the page in dark */
+	--band: light-dark(#131413, #1b1d1c);
+	--on-band: #edefee;
+	--band-muted: #bcbdbc;
+	--band-line: light-dark(#303231, #393a39);
+
+	/* The closing call to action: a calm green in dark, not a bright slab */
+	--action: light-dark(#0e7e4e, #003a21);
+	--on-action: light-dark(#ffffff, #edefee);
+	--action-button: light-dark(#ffffff, #3ecf8e);
+	--on-action-button: light-dark(#095737, #131413);
+
+	/* Shadow under a screenshot */
+	--shade: light-dark(rgb(3 30 18 / 0.16), rgb(0 0 0 / 0.55));
+}
+
+@theme inline {
+	--color-page: var(--page);
+	--color-panel: var(--panel);
+	--color-ink: var(--ink);
+	--color-muted: var(--muted);
+	--color-line: var(--line);
+	--color-logo: var(--logo);
+	--color-brand: var(--brand);
+	--color-on-brand: var(--on-brand);
+	--color-brand-soft: var(--brand-soft);
+	--color-on-brand-soft: var(--on-brand-soft);
+	--color-brand-soft-line: var(--brand-soft-line);
+	--color-band: var(--band);
+	--color-on-band: var(--on-band);
+	--color-band-muted: var(--band-muted);
+	--color-band-line: var(--band-line);
+	--color-action: var(--action);
+	--color-on-action: var(--on-action);
+	--color-action-button: var(--action-button);
+	--color-on-action-button: var(--on-action-button);
+
+	--shadow-window: 0 24px 60px var(--shade);
+
+	--font-sans: "Schibsted Grotesk Variable", system-ui, sans-serif;
+
+	--text-display: clamp(2.875rem, 7vw, 5.75rem);
+	--text-display--line-height: 1;
+	--text-display--letter-spacing: -0.04em;
+	--text-title: clamp(2.125rem, 4vw, 3.25rem);
+	--text-title--line-height: 1.05;
+	--text-title--letter-spacing: -0.03em;
+}
+
+@layer base {
+	/* No smooth scrolling: the router's scroll after a page change is cut off
+	   by it, and the new page starts part-way down. */
+	body {
+		@apply bg-page font-sans text-[1.0625rem]/[1.55] text-ink antialiased;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--brand);
+		outline-offset: 2px;
+	}
+}
+
+/* The page's side margins and widest line. */
+@utility wrap {
+	width: 100%;
+	max-width: 80.5rem;
+	margin-inline: auto;
+	padding-inline: 1rem;
+
+	@media (width >= 40rem) {
+		padding-inline: 1.5rem;
+	}
+}
+
+/* Empty spreadsheet cells behind the hero. */
+@utility sheet-lines {
+	background-image:
+		linear-gradient(var(--sheet-line) 1px, transparent 1px),
+		linear-gradient(90deg, var(--sheet-line) 1px, transparent 1px);
+	background-size: 96px 32px;
+}

@@ -1,0 +1,81 @@
+# Linux check: clean install, lint, test, build, then start the built server
+# and request the pages. No secrets, no SSH. The deploy workflow calls this
+# file before it deploys a tag.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # Version comes from "packageManager" in package.json.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          # The server's version: NODE_VERSION in deploy.yml.
+          node-version: 26.15.1
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm lint:solid
+      - run: pnpm test
+
+      - run: pnpm build
+        env:
+          VITE_SITE_URL: https://selegrid.example
+
+      - name: Shell scripts parse
+        run: for file in scripts/deploy/*.sh; do bash -n "$file"; done
+
+      - name: Start the server and request the pages
+        run: |
+          node server.js > server.log 2>&1 &
+          base=http://127.0.0.1:7812
+          for i in $(seq 1 30); do
+            if curl -fsS -o /dev/null "$base/api/health"; then break; fi
+            sleep 1
+          done
+          curl -fsS "$base/api/health" | jq -e '.data.status == "ok"'
+
+          expect() {
+            status=$(curl -s -o /dev/null -w '%{http_code}' "$base$1")
+            echo "GET $1 -> $status"
+            [ "$status" = "$2" ]
+          }
+          expect /no-such-page 404
+          expect /Some-Page/ 301
+          curl -fsS "$base/robots.txt" | grep -q 'https://selegrid.example/sitemap.xml'
+
+          # Every page in the sitemap is complete in the HTML itself.
+          paths=$(curl -fsS "$base/sitemap.xml" | grep -oP '(?<=<loc>https://selegrid\.example)[^<]*')
+          [ -n "$paths" ]
+          for path in $paths; do
+            expect "$path" 200
+            html=$(curl -fsS "$base$path")
+            [ "$(grep -o '<h1' <<< "$html" | wc -l)" = 1 ]
+            grep -q '<title' <<< "$html"
+            grep -q 'rel="canonical"' <<< "$html"
+          done
+
+      - name: Server log
+        if: always()
+        run: cat server.log || true
