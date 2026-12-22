@@ -27,7 +27,9 @@ The site runs at http://localhost:7812. Production uses the same port.
 
 ## Settings
 
-Copy `.env.example` to `.env`. The only setting is `VITE_SITE_URL`, the public address. It is read when building, and canonical links, Open Graph tags and the sitemap need it.
+Copy `.env.example` to `.env`. `VITE_SITE_URL` is the public address. It is read when building, and canonical links, Open Graph tags and the sitemap need it. Leave it empty for development.
+
+`DATA_DIR` and `BACKUP_DIR` (locally `./.data` and `./.data/backups`) are reserved: the site stores no data yet, so nothing reads them.
 
 ## More
 

@@ -134,8 +134,8 @@ jobs:
           fi
           echo "Port 7812 is not reachable from outside."
 
-      # The site folder is nginx's document root and holds repo.git and the
-      # releases. nginx must pass every path to the app, never serve these.
+      # The site folder is nginx's document root and holds .env, repo.git and
+      # the releases. nginx must pass every path to the app, never serve these.
       - name: Site folder files are not served
         run: |
           check() {
@@ -146,6 +146,8 @@ jobs:
             fi
             echo "$1: not served"
           }
+          check /.env 'DATA_DIR='
+          check /current/.env 'DATA_DIR='
           check /repo.git/HEAD 'ref: refs/'
           check /current/server.js 'dist/server/node.js'
           check /current/ecosystem.config.cjs 'module.exports'

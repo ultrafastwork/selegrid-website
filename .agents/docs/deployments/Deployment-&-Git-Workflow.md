@@ -41,6 +41,7 @@ HTTPS -> CloudPanel nginx -> 127.0.0.1:7812 -> pm2 "selegrid-website" -> ~/htdoc
 
 ```
 ~/htdocs/<domain>/
+  .env                               server settings, mode 600; linked into every release
   repo.git/                          bare repository; each deploy fetches the tag into it
   releases/<UTC time>-<commit>/      code, node_modules, dist, REVISION
   current -> releases/...            what pm2 runs
@@ -49,7 +50,7 @@ HTTPS -> CloudPanel nginx -> 127.0.0.1:7812 -> pm2 "selegrid-website" -> ~/htdoc
   backups/
 ```
 
-There is no `.env` on the server. The only setting, `VITE_SITE_URL`, is baked in when building, and the release script sets it to `https://<domain>`. The server makes one outgoing request: GitHub's public API, for Selegrid's latest release (cached 15 minutes, with a built-in fallback).
+The server's `.env` ([4.5](#45-site-and-data-folders)) only names the data and backup folders, which nothing reads yet. `VITE_SITE_URL` is not in it: it is baked in when building, and the release script sets it to `https://<domain>`. The server makes one outgoing request: GitHub's public API, for Selegrid's latest release (cached 15 minutes, with a built-in fallback).
 
 ## 2. Release a new version
 
@@ -197,6 +198,20 @@ ls -ld ~/selegrid-website-data ~/selegrid-website-data/backups     # drwx------ 
 ```
 
 Both stay empty for now: the site stores no data, and neither the app nor the deploy uses them. They are ready for the day it does. Backup commands, cron jobs and an off-site copy come with that change.
+
+Then create the production `.env` in the site folder. The shell fills in `$HOME`, so the paths in the file are absolute:
+
+```bash
+cd ~/htdocs/<domain>
+cat > .env <<EOF
+DATA_DIR=$HOME/selegrid-website-data
+BACKUP_DIR=$HOME/selegrid-website-data/backups
+EOF
+chmod 600 .env
+cat .env     # /home/<site-user>/selegrid-website-data, twice
+```
+
+Leave out `VITE_SITE_URL` (the deploy sets it from `SITE_DOMAIN`), `PORT`, `HOST` and `NODE_ENV` (`ecosystem.config.cjs` sets them). The deploy links this file into each release, so a new or changed `.env` counts from the next deploy; after changing an already linked one, `pnpm pm2:fresh` in `current` is enough. Locally, `.env` uses `./.data` and `./.data/backups`; see `.env.example`.
 
 ### 4.6 GitHub variable and secrets
 

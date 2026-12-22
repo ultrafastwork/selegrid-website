@@ -8,6 +8,7 @@
 # .agents/docs/deployments/Deployment-&-Git-Workflow.md.
 #
 # Layout (the CloudPanel site folder, ~/htdocs/<domain>):
+#   .env                         server settings, linked into every release
 #   repo.git/                    bare repository; the deploy fetches into it
 #   releases/<time>-<commit>/    one folder per release: code, node_modules, dist
 #   current -> releases/...      what pm2 runs
@@ -26,6 +27,7 @@ releases="$home/releases"
 current="$home/current"
 health_url="${HEALTH_URL:-http://127.0.0.1:7812/api/health}"
 keep="${KEEP_RELEASES:-3}"
+env_file="$home/.env"
 app="selegrid-website"
 
 # Baked into the build: canonical links, Open Graph tags, the sitemap.
@@ -83,6 +85,9 @@ log "Building $name from $ref for $VITE_SITE_URL"
 mkdir "$dir"
 git --git-dir="$repo" archive "$commit" | tar -x -C "$dir"
 printf '%s %s\n' "$commit" "$ref" > "$dir/REVISION"
+# Optional: the site runs without it. The values exported here and in
+# ecosystem.config.cjs win over the file.
+if [ -f "$env_file" ]; then ln -s "$env_file" "$dir/.env"; fi
 
 # 1. Install and build in the new folder only.
 cd "$dir"
