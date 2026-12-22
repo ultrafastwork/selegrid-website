@@ -148,6 +148,29 @@ bash -c 'source ~/.nvm/nvm.sh && nvm use 26.15.1 >/dev/null && export PATH="$HOM
 
 Don't set `NODE_ENV=production` in this user's shell: the build needs the dev dependencies.
 
+**Git identity.** A new site user has none. Deploys never commit, but a commit made by hand on the server needs one:
+
+```bash
+git config --global --get user.name
+git config --global --get user.email
+
+# Either one empty? Use your name and your GitHub no-reply address
+# (GitHub → Settings → Emails), the same as for the other site users:
+git config --global user.name "<your name>"
+git config --global user.email "<id>+<username>@users.noreply.github.com"
+```
+
+**Pull by hand (optional).** Clone outside the site folder. The repository is public, so reading it needs no SSH key or token; push from the PC:
+
+```bash
+git clone https://github.com/<owner>/<repo>.git ~/selegrid-website-src
+git -C ~/selegrid-website-src pull     # later, to update it
+```
+
+A manual pull never updates the live site; a tag does ([2](#2-release-a-new-version)).
+
+**Don't add a `url.<…>.insteadOf` rule** to the global git config: it would rewrite the HTTPS address the deploy fetches from. The settings above don't affect the deploy.
+
 ### 4.4 Start pm2 on boot
 
 ```bash
